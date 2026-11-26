@@ -1,0 +1,26 @@
+name: daily-streak
+
+on:
+  schedule:
+    # 09:00 UTC = 12:00 Somalia time. Kept far from midnight so GitHub's
+    # occasional cron delays never push the commit into the next day.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Append today's entry and push
+        run: |
+          date -u +"%Y-%m-%d %H:%M:%S UTC" >> streak.log
+          git config user.name "shiine89"
+          git config user.email "apinaashs@gmail.com"
+          git add streak.log
+          git commit -m "daily log $(date -u +%F)"
+          git push
