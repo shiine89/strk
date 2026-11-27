@@ -2,13 +2,20 @@ name: daily-streak
 
 on:
   schedule:
-    # 09:00 UTC = 12:00 Somalia time. Kept far from midnight so GitHub's
-    # occasional cron delays never push the commit into the next day.
-    - cron: "0 9 * * *"
+    # GitHub drops scheduled runs under load, worst at the top of the hour,
+    # so use an odd minute and several slots a day: later slots act as
+    # retries when an earlier one is dropped. Times are UTC (Somalia = +3).
+    - cron: "17 3 * * *"
+    - cron: "17 9 * * *"
+    - cron: "17 15 * * *"
+    - cron: "17 20 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-streak
 
 jobs:
   commit:
@@ -16,11 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Append today's entry and push
+      - name: Append today's entry and push (once per day)
         run: |
+          today=$(date -u +%F)
+          if grep -q "^$today" streak.log; then
+            echo "Already logged $today, nothing to do."
+            exit 0
+          fi
           date -u +"%Y-%m-%d %H:%M:%S UTC" >> streak.log
           git config user.name "shiine89"
           git config user.email "apinaashs@gmail.com"
           git add streak.log
-          git commit -m "daily log $(date -u +%F)"
+          git commit -m "daily log $today"
           git push
